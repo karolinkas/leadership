@@ -360,7 +360,7 @@ async function start() {
   syncSkin();
   typing('Typing...');
   const pause = new Promise((r) => setTimeout(r, 1500));
-  const health = await fetch(`${window.API}/api/health`).then((r) => r.json()).catch(() => null);
+  const health = window.API === null ? null : await fetch(`${window.API}/api/health`).then((r) => r.json()).catch(() => null);
   await pause;
   typing(null);
   beta = Boolean(health?.beta);
@@ -393,6 +393,12 @@ async function start() {
     log.scrollTop = log.scrollHeight;
   }
   if (!BRAINSTORM || saved.memory) setMode('chat', false);
+  if (window.API === null) {
+    input.disabled = send.disabled = true;
+    input.placeholder = '';
+    show(bubble(el('p', { textContent: "The beta isn't open yet. Please come back later!" }))).classList.add('error');
+    return;
+  }
   if (!health?.ready) {
     show(bubble(el('p', { textContent: health && !beta
       ? 'One thing first: there is no API key yet, so I can’t answer. Copy .env.example to .env, add your ANTHROPIC_API_KEY, and restart the server.'
