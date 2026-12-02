@@ -1,8 +1,8 @@
 # Leadership Mentor
 
-**A leadership mentor for Engineering Managers, inspired by the ideas of Simon Sinek and Brené Brown.**
+**A leadership mentor agent for managers, inspired by the ideas of Simon Sinek and Brené Brown.**
 
-Becoming an Engineering Manager often means facing conversations nobody prepared you for. Leadership Mentor is a small AI agent to think those through with. It merges two thinkers I admire into one voice, always credits them, and points you to where you can read more.
+Becoming an Engineering Manager often means facing conversations nobody prepared you for. Leadership Mentor is a small AI agent to think those through with. It merges two thinkers I admire into one voice, always credits them, and points you to where you can read more. The agent imitates the behavior of a really good mentor that asks questions with curiosity before prematurely giving advise, turning into a really good listener that suggests further readings.
 
 > **Status: not open yet.** The beta works on my machine until I host the server and is available on request. You can run the whole thing yourself: see [Run it yourself](#run-it-yourself).
 
@@ -57,7 +57,6 @@ Becoming an Engineering Manager often means facing conversations nobody prepared
 ### Decisions
 
 **The agent**
-The agent imitates the behavior of a really good mentor that asks questions with curiosity before prematurely answering a question, turning into a really good listener, suggesting further readings.
 
 - **Messages API with a hand-written loop.** A question has to pause the loop until you answer, which is easy to express in my own loop. Writing it was also the point of the project.
 - **Tools for anything the app must show or enforce.** A question, a recommendation and its citations are tool calls with a strict schema, not free text. So the app can check them, lay them out, and let you rate them.
