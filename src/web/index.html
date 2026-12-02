@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leadership Mentor</title>
+  <meta name="description" content="A leadership mentor for Engineering Managers, inspired by Simon Sinek and Brené Brown.">
+  <link rel="icon" href="static/flower.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="static/style.css">
+  <link rel="stylesheet" href="static/icq.css">
+  <script src="static/features.js"></script>
+  <script src="static/theme.js"></script>
+  <script src="static/app.js" type="module"></script>
+</head>
+<body>
+  <button id="skin" class="skin-toggle" type="button" aria-pressed="false" hidden>ICQ mode</button>
+  <main class="window" aria-label="Chat with your mentor">
+    <header class="titlebar">
+      <img class="retro" src="static/flower.svg" alt="" width="22" height="22">
+      <h1>Leadership Mentor</h1>
+      <span id="beta" class="beta" hidden>Beta</span>
+      <span class="retro titlebar-buttons" aria-hidden="true"><i>_</i><i>×</i></span>
+    </header>
+    <div class="retro status-bar"><img src="static/flower.svg" alt="" width="18" height="18"> Online</div>
+    <div id="log" class="log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div>
+    <form id="form" class="composer">
+      <label class="sr-only" for="input">Your message</label>
+      <textarea id="input" rows="1" maxlength="8000" placeholder="" disabled></textarea>
+      <button id="send" type="submit" disabled>Send</button>
+    </form>
+    <footer class="statusline">
+      <button id="mode" type="button" hidden></button>
+      <span id="hint" class="hint" role="status"></span>
+      <button id="forget" class="forget" type="button" hidden>Delete conversation</button>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,40 @@
+/* Nostalgia skin: the feel of a late-90s messenger. Own artwork, no ICQ logo or sounds. */
+.icq {
+  --bg: #3a6ea5; --paper: #ece9e4; --ink: #222; --muted: #4c4c4c; --line: 1px solid #8a8a8a;
+  --lime: #d8f0c8; --lilac: #ecdcf2; --yellow: #f6f2c0; --blue: #d6e6f8;
+  --font: Tahoma, Verdana, Geneva, sans-serif;
+}
+.icq body { font-size: 14px; line-height: 1.45; }
+.icq .retro { display: revert; }
+.icq .window { width: min(520px, 100%); border: 2px outset #f4f2ee; border-radius: 5px 5px 0 0; box-shadow: 3px 3px 10px rgb(0 0 0 / .45); }
+.icq .titlebar {
+  display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; color: #fff; border: 0;
+  background: linear-gradient(#8db8ea, #2c66b8 45%, #3f7dcc 80%, #9cc4f0);
+}
+.icq .titlebar h1 { flex: 1; font-size: 1.15rem; text-shadow: 1px 1px 1px #123; }
+.icq .titlebar-buttons { display: flex; gap: 3px; }
+.icq .titlebar-buttons i { width: 20px; height: 20px; display: grid; place-items: center; font-style: normal; color: #345; background: linear-gradient(#fff, #bcd4e8); border: 1px solid #6a8fb5; border-radius: 3px; }
+.icq .status-bar {
+  display: flex; align-items: center; gap: .45rem; margin: .5rem; padding: .25rem .5rem; font-weight: 700; color: #444;
+  background: linear-gradient(#fff, #d9d9d9); border: 1px solid #999; border-radius: 4px;
+}
+.icq .log { background: #fff; margin: 0 .5rem; padding: .75rem; border: 2px inset #ddd; gap: .7rem; scrollbar-color: #c8c5be #efefef; }
+.icq .log::-webkit-scrollbar { width: 17px; background: repeating-conic-gradient(#fff 0 25%, #ddd 0 50%) 0 0 / 2px 2px; }
+.icq .log::-webkit-scrollbar-thumb { background: #d6d3cc; border: 2px outset #f4f2ee; }
+.icq .msg { max-width: 100%; align-self: stretch; }
+.icq .msg.agent > .bubble, .icq .msg.user { border: 0; padding: 0; background: none; }
+.icq .msg.agent::before { content: 'mentor'; color: #c00000; font-weight: 700; }
+.icq .msg.user::before { content: 'me\A'; color: #2a1f9d; font-weight: 700; white-space: pre; }
+.icq .msg.error .bubble { color: #a00000; }
+.icq .msg a { color: #2a1f9d; }
+.icq button { border-radius: 3px; }
+.icq .choices button, .icq .composer button, .icq .skin-toggle, .icq .rating button {
+  background: linear-gradient(#fdfdfd, #d8d5ce); border: 2px outset #eee; box-shadow: none; color: #222;
+}
+.icq .choices button:not(:disabled):active, .icq .composer button:not(:disabled):active { border-style: inset; }
+.icq .rating button[aria-pressed=true] { border-style: inset; background: #f6f2c0; }
+.icq .composer { border: 0; padding: .5rem; }
+.icq .composer textarea { background: #fff; border: 2px inset #ddd; padding: .35rem .5rem; }
+.icq .composer:focus-within { box-shadow: none; }
+.icq .composer textarea:focus { outline: 2px solid #2c66b8; }
+.icq .statusline { padding: 0 .5rem .4rem; min-height: 1.8rem; }

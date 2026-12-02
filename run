@@ -1,0 +1,19 @@
+#!/bin/sh
+# Shortcut for the project's own Python. Examples: ./run app, ./run test, ./run monitor
+cd "$(dirname "$0")" || exit 1
+if [ ! -x .venv/bin/python ]; then
+  export UV_PYTHON_INSTALL_DIR="$PWD/.tools/python" UV_CACHE_DIR="$PWD/.tools/cache"
+  [ -x .tools/bin/uv ] || { python3 -m venv .tools && .tools/bin/pip -q install uv; } || exit 1
+  .tools/bin/uv sync --frozen --python 3.12 || exit 1
+fi
+cmd="$1"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  app)     exec .venv/bin/python -m src.server ;;
+  demo)    exec .venv/bin/python -m tests.fake_server ;;
+  test)    exec .venv/bin/python -m pytest "$@" ;;
+  monitor) exec .venv/bin/python -m src.monitor ;;
+  grant)   exec .venv/bin/python -m src.grant "$@" ;;
+  site)    exec .venv/bin/python -m src.site ;;
+  eval)    exec .venv/bin/python -m src.evals.eval_attribution "$@" ;;
+  *) echo "Usage: ./run app | demo | test | monitor | grant | site | eval [--check-judge] [--limit N]"; exit 2 ;;
+esac

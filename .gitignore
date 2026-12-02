@@ -1,0 +1,10 @@
+.env
+.venv/
+.tools/
+__pycache__/
+.pytest_cache/
+logs/*
+!logs/.gitkeep
+dist/
+.site-repo/
+.DS_Store

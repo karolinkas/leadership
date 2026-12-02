@@ -1,0 +1,17 @@
+[
+  {"id": "b1", "mode": "brainstorm", "input": "My team agrees with everything in meetings and then complains in private chats. I want ideas to change that."},
+  {"id": "b2", "mode": "brainstorm", "input": "I have to prepare a kickoff for a two-year platform migration nobody is excited about."},
+  {"id": "b3", "mode": "brainstorm", "input": "We had a serious outage caused by one engineer's change. I'm preparing the retro and they're mortified."},
+  {"id": "b4", "mode": "brainstorm", "input": "I was promoted from senior engineer to manager of my former peers. How should I approach the first month?"},
+  {"id": "b5", "mode": "brainstorm", "input": "Our best engineer is brilliant and quick, and people are afraid to ask them questions."},
+  {"id": "c1", "mode": "chat", "input": "I need to give critical feedback to someone who has been here much longer than me and I keep postponing it.",
+   "replies": ["They redo other people's work without telling them.", "I'm afraid they'll think I don't respect their experience.", "Two people have stopped volunteering for tasks.", "Nobody has talked to them about it before.", "I'd want them to ask before rewriting."]},
+  {"id": "c2", "mode": "chat", "input": "Leadership wants us to cut a quality initiative to hit a quarterly date. Should I push back?",
+   "replies": ["The date is a sales commitment.", "The team feels the initiative is what they believe in.", "I worry about being seen as difficult.", "We could ship a smaller scope.", "Support load would grow within two months."]},
+  {"id": "c3", "mode": "chat", "input": "Two of my engineers don't trust each other any more and it's slowing the whole team.",
+   "replies": ["It began when one criticised the other in front of stakeholders.", "They only talk through pull request comments.", "I've spoken to each alone, never together.", "I tell myself it will pass.", "I'd like them to be able to disagree openly."]},
+  {"id": "c4", "mode": "chat", "input": "I made a bad call on an architecture decision and the team spent three months on it. I don't know how to address it.",
+   "replies": ["They know it failed but nobody says it was my decision.", "I'm afraid of losing their confidence.", "Some warned me at the time.", "We start the replacement next week.", "I want them to warn me again in future."]},
+  {"id": "c5", "mode": "chat", "input": "I was asked whether I want to lead a second team. I'm flattered but unsure. Just answer, no questions please.",
+   "replies": ["Just answer, please."]}
+]
