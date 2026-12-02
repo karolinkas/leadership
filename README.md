@@ -227,6 +227,10 @@ Prepared, not running. The page needs the server to be reachable over https.
 - Simon Sinek: *Start With Why* (2009), *Leaders Eat Last* (2014), *The Infinite Game* (2019)
 - Brené Brown: *Daring Greatly* (2012), *Dare to Lead* (2018)
 
+## Licence
+
+The code is under the [MIT licence](LICENSE): you may reuse it, as long as you keep the copyright notice. The font, Hanken Grotesk, has its own [SIL Open Font License](src/web/fonts/hanken-grotesk-LICENSE.txt). Simon Sinek's and Brené Brown's ideas remain theirs.
+
 ## Contact
 
 Interested in trying it, or in telling me what would help you? [Write to me](https://inaedera.com/pages/contact).
