@@ -57,6 +57,7 @@ Becoming an Engineering Manager often means facing conversations nobody prepared
 ### Decisions
 
 **The agent**
+The agent imitates the behavior of a really good mentor that asks questions with curiosity before prematurely answering a question, turning into a really good listener, suggesting further readings.
 
 - **Messages API with a hand-written loop.** A question has to pause the loop until you answer, which is easy to express in my own loop. Writing it was also the point of the project.
 - **Tools for anything the app must show or enforce.** A question, a recommendation and its citations are tool calls with a strict schema, not free text. So the app can check them, lay them out, and let you rate them.
