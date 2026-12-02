@@ -80,7 +80,8 @@ Becoming an Engineering Manager often means facing conversations nobody prepared
 
 ## Evaluation
 
-Unit tests check the code. Evaluations check whether the agent is actually useful and grounded. Its answers vary between runs, so they are measured over many cases, not with one test.
+These evals are a mix of human judgement, using annotations after each run, and automated evaluations. 
+Unit tests check the code. Automatic valuations check whether the agent is actually useful and grounded. Its answers vary between runs, so they are measured over many cases, not with one test.
 
 ### 1. Merge and grounding (automatic)
 
