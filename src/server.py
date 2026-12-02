@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from src import config, session as sessions
 from src.agent import Agent, cost
-from src.evals import eval_quality_logger
+from src.evals import annotations, eval_quality_logger
 from src.models import Mode
 from src.usage import Limit, Usage
 
@@ -28,6 +28,13 @@ class Message(BaseModel):
     visitor: str = Field(default="", max_length=64)
 
 
+class Note(BaseModel):
+    item_id: str = Field(max_length=300)
+    comment: str = Field(max_length=2000)
+    rating: int | None = Field(default=None, ge=1, le=3)
+    memory: str
+
+
 class Rating(BaseModel):
     item_id: str = Field(max_length=300)
     title: str = Field(default="", max_length=300)
@@ -35,7 +42,8 @@ class Rating(BaseModel):
 
 
 def create_app(agent: Agent | None = None, ready=config.has_api_key,
-               ratings_path=eval_quality_logger.PATH, usage: Usage | None = None) -> FastAPI:
+               ratings_path=eval_quality_logger.PATH, usage: Usage | None = None,
+               notes_path=annotations.PATH) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     agent = agent or Agent()
     if config.HOSTED:
@@ -143,10 +151,28 @@ def create_app(agent: Agent | None = None, ready=config.has_api_key,
     @app.post("/api/ratings")
     async def rate(rating: Rating):
         try:
-            item, kind = sessions.read_rating_id(rating.item_id)
+            tool_use_id, index, kind = sessions.read_rating_id(rating.item_id)
         except (sessions.BadToken, ValueError):
             raise HTTPException(404, "That idea can no longer be rated.")
-        eval_quality_logger.log_rating("", item, kind, rating.title, rating.rating, ratings_path)
+        eval_quality_logger.log_rating("", f"{tool_use_id}:{index}", kind, rating.title, rating.rating, ratings_path)
+        return {"ok": True}
+
+    @app.post("/api/annotations")
+    async def annotate(note: Note):
+        comment = note.comment.strip()
+        if not comment:
+            raise HTTPException(422, "The note is empty.")
+        try:
+            tool_use_id, index, kind = sessions.read_rating_id(note.item_id)
+            session = sessions.load(note.memory)
+        except (sessions.BadToken, zlib.error, ValueError, KeyError, TypeError):
+            raise HTTPException(404, "This answer can no longer be annotated.")
+        try:
+            saved = annotations.save(session, tool_use_id, index, kind, note.rating, comment, notes_path)
+        except OSError:
+            raise HTTPException(503, "Notes can't be saved right now.")
+        if not saved:
+            raise HTTPException(404, "This answer can no longer be annotated.")
         return {"ok": True}
 
     if not config.HOSTED:

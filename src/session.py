@@ -73,13 +73,14 @@ def load(token: str) -> Session:
     return Session(raw["id"], State(**raw["state"]), raw["known_urls"], raw["grant"])
 
 
-def rating_id(kind: str) -> str:
-    return seal("rating", f"{uuid.uuid4().hex}:{kind}".encode())
+def rating_id(tool_use_id: str, index: int, kind: str) -> str:
+    """Names one shown item: which tool call, which idea in it. Signed, so it can be trusted later."""
+    return seal("rating", f"{tool_use_id}:{index}:{kind}".encode())
 
 
-def read_rating_id(token: str) -> tuple[str, str]:
-    item, kind = unseal("rating", token).decode().split(":")
-    return item, kind
+def read_rating_id(token: str) -> tuple[str, int, str]:
+    tool_use_id, index, kind = unseal("rating", token).decode().split(":")
+    return tool_use_id, int(index), kind
 
 
 def make_grant(conversations: int, days: int) -> str:

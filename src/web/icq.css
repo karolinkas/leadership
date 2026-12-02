@@ -28,7 +28,7 @@
 .icq .msg.error .bubble { color: #a00000; }
 .icq .msg a { color: #2a1f9d; }
 .icq button { border-radius: 3px; }
-.icq .choices button, .icq .composer button, .icq .skin-toggle, .icq .rating button {
+.icq .choices button, .icq .composer button, .icq .skin-toggle, .icq .rating button, .icq .note button {
   background: linear-gradient(#fdfdfd, #d8d5ce); border: 2px outset #eee; box-shadow: none; color: #222;
 }
 .icq .choices button:not(:disabled):active, .icq .composer button:not(:disabled):active { border-style: inset; }

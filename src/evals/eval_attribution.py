@@ -49,20 +49,48 @@ GOLD = [
 ]
 
 
-async def judge(client, item: dict) -> dict:
+FEEDBACK = """
+
+Also given: an earlier answer to the same situation and the manager's note about it.
+- addresses_feedback: the new answer fixes what the note criticises and keeps what it praises. If the note asks for something the thinkers' ideas cannot give, judge whether the answer handles that honestly."""
+
+
+def schema(feedback: bool) -> dict:
+    if not feedback:
+        return SCHEMA
+    return {**SCHEMA, "properties": {**SCHEMA["properties"], "addresses_feedback": {"type": "boolean"}},
+            "required": [*SCHEMA["required"], "addresses_feedback"]}
+
+
+async def judge(client, item: dict, feedback: dict | None = None) -> dict:
+    """Grades one idea. With feedback (earlier item and the manager's note), also grades whether it was heard."""
     reference = "\n\n".join((config.KNOWLEDGE / n).read_text("utf-8")
                             for n in ("sinek_prompt.md", "brown_prompt.md"))
     response = await client.messages.create(
         model=config.MODEL, max_tokens=8000,
-        system=[{"type": "text", "text": JUDGE + reference, "cache_control": {"type": "ephemeral"}}],
-        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
-        messages=[{"role": "user", "content": "<idea>\n" + json.dumps(item, ensure_ascii=False, indent=1) + "\n</idea>"}],
+        system=[{"type": "text", "text": JUDGE + reference + (FEEDBACK if feedback else ""),
+                 "cache_control": {"type": "ephemeral"}}],
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema(bool(feedback))}},
+        messages=[{"role": "user", "content": as_text(item, feedback)}],
     )
     if response.stop_reason != "end_turn":
         raise RuntimeError(f"judge stopped early: {response.stop_reason}")
     verdict = json.loads(next(b.text for b in response.content if b.type == "text"))
     verdict["passed"] = all(verdict[c] for c in CRITERIA)
     return verdict
+
+
+def as_text(item: dict, feedback: dict | None) -> str:
+    text = "<idea>\n" + json.dumps(public(item), ensure_ascii=False, indent=1) + "\n</idea>"
+    if feedback:
+        text += ("\n<earlier_answer>\n" + json.dumps(public(feedback["item"]), ensure_ascii=False, indent=1)
+                 + "\n</earlier_answer>\n<manager_note>\n" + feedback["comment"] + "\n</manager_note>")
+    return text
+
+
+def public(item: dict) -> dict:
+    """What the manager saw, without internal fields."""
+    return {k: v for k, v in item.items() if k not in ("id", "user_asked_to_skip")}
 
 
 async def run_scenario(agent: Agent, scenario: dict) -> tuple[list[dict], str | None]:

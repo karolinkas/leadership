@@ -3,7 +3,7 @@
 from statistics import mean
 
 from src import config, run_log
-from src.evals import eval_quality_logger
+from src.evals import annotations, eval_quality_logger
 
 
 def avg(values):
@@ -11,7 +11,8 @@ def avg(values):
     return mean(values) if values else None
 
 
-def summarise(runs: list[dict], evals: list[dict], ratings: list[int]) -> list[tuple[str, str]]:
+def summarise(runs: list[dict], evals: list[dict], ratings: list[int],
+              notes: list[dict] = (), feedback: list[dict] = ()) -> list[tuple[str, str]]:
     def show(value, fmt):
         return "-" if value is None else format(value, fmt)
 
@@ -34,17 +35,31 @@ def summarise(runs: list[dict], evals: list[dict], ratings: list[int]) -> list[t
         ("Eval 1 avg score (target 80%)", show(score, ".0%")),
         ("Eval 2 avg rating", show(rating, ".2f") + (
             "  LOW: below 2.0" if rating is not None and rating < eval_quality_logger.FLAG_BELOW else "")),
+        ("Notes (with conversation to replay)", f"{len(notes)} ({sum(1 for n in notes if n.get('scenario'))})"),
     ]
+    if feedback:
+        last = feedback[-1]
+        rows.append(("Judge agrees with your ratings", show(last.get("agreement"), ".0%")))
+        rows.append(("Replays that deal with your note", show(last.get("addresses_feedback"), ".0%")))
     return rows
+
+
+def low_rated_notes(notes: list[dict], n: int = 3) -> list[str]:
+    """The most recent notes on answers rated not useful: where to look first."""
+    low = [x for x in notes if x.get("rating") == 1][-n:]
+    return [f"- {x['item'].get('headline') or x['item'].get('title', '?')}: {x['comment']}" for x in low]
 
 
 def main() -> None:
     rows = summarise(run_log.read_jsonl(config.LOGS / "sessions.jsonl"),
                      run_log.read_jsonl(config.LOGS / "evals.jsonl"),
-                     list(eval_quality_logger.ratings().values()))
+                     list(eval_quality_logger.ratings().values()),
+                     notes := annotations.latest(), run_log.read_jsonl(config.LOGS / "feedback_evals.jsonl"))
     width = max(len(name) for name, _ in rows)
     for name, value in rows:
         print(f"{name:<{width}}  {value}")
+    if low := low_rated_notes(notes):
+        print("\nRecent notes on answers rated not useful:", *low, sep="\n")
 
 
 if __name__ == "__main__":

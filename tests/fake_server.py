@@ -61,5 +61,6 @@ class Demo(FakeClient):
 
 if __name__ == "__main__":
     tmp = Path(tempfile.mkdtemp())
-    uvicorn.run(create_app(Agent(Demo(), tmp / "s.jsonl"), ready=lambda: True, ratings_path=tmp / "r.csv"),
+    print("Demo logs:", tmp, flush=True)
+    uvicorn.run(create_app(Agent(Demo(), tmp / "s.jsonl"), ready=lambda: True, ratings_path=tmp / "r.csv", notes_path=tmp / "n.jsonl"),
                 host="127.0.0.1", port=4399, log_level="warning")

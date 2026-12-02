@@ -214,11 +214,11 @@ class Agent:
 
         if call.name == "share_recommendation":
             state.questions_asked, state.recommended = 0, True
-            payload["id"] = rating_id("recommendation")
+            payload["id"] = rating_id(call.id, 0, "recommendation")
             event = {"type": "recommendation", **payload}
         else:
-            for idea in payload["ideas"]:
-                idea["id"] = rating_id(idea["kind"])
+            for i, idea in enumerate(payload["ideas"]):
+                idea["id"] = rating_id(call.id, i, idea["kind"])
             stats["ideas"] += len(payload["ideas"])
             event = {"type": "ideas", **payload}
         return {"type": "tool_result", "tool_use_id": call.id, "content": "Shown to the manager."}, event, False

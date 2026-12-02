@@ -52,7 +52,7 @@ def test_brainstorm_searches_then_shares(make):
     events = h.say("retro help", "brainstorm")
     assert kinds(events) == ["ideas", "done"]
     assert {"type": "status", "status": "searching"} in events
-    assert read_rating_id(only(events, "ideas")["ideas"][0]["id"])[1] == "idea"
+    assert read_rating_id(only(events, "ideas")["ideas"][0]["id"])[1:] == (0, "idea")
 
 
 def test_request_shape(make):

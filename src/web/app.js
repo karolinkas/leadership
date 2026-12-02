@@ -144,19 +144,51 @@ function refs(item) {
     ...citation('Brené Brown', item.brown));
 }
 
-function rating(itemId, title) {
-  const row = el('div', { className: 'rating', role: 'group', ariaLabel: 'Rate this' });
+// Rating buttons and a note box under an answer. Both are remembered with the conversation,
+// and notes are saved with the answer so they can be used to evaluate the mentor later.
+function feedback(item, entry, title) {
+  const state = ((entry.feedback ??= {})[item.id] ??= {});
+  const buttons = el('div', { className: 'rating', role: 'group', ariaLabel: 'Rate this' });
   RATINGS.forEach((label, i) => {
-    const button = el('button', { type: 'button', textContent: label, ariaPressed: 'false' });
+    const button = el('button', { type: 'button', textContent: label, ariaPressed: String(state.rating === i + 1) });
     button.onclick = async () => {
+      if (busy) return;
       try {
-        await api('/api/ratings', { item_id: itemId, title: title.slice(0, 300), rating: i + 1 });
-        for (const b of row.children) b.ariaPressed = String(b === button);
+        await api('/api/ratings', { item_id: item.id, title: title.slice(0, 300), rating: i + 1 });
+        for (const b of buttons.children) b.ariaPressed = String(b === button);
+        state.rating = i + 1;
+        persist();
       } catch (e) { hint.textContent = e.message; }
     };
-    row.append(button);
+    buttons.append(button);
   });
-  return row;
+
+  const note = el('input', { type: 'text', maxLength: 2000, value: state.note ?? '',
+    placeholder: 'Add a note: what helped, what was off?', ariaLabel: `Note on: ${title}` });
+  const save = el('button', { type: 'submit', textContent: 'Save note', disabled: true });
+  const status = el('span', { className: 'note-status', role: 'status', textContent: state.note ? 'Saved' : '' });
+  note.oninput = () => {
+    save.disabled = !note.value.trim() || note.value.trim() === state.note;
+    status.textContent = note.value.trim() === state.note ? 'Saved' : '';
+  };
+  const form = el('form', { className: 'note' }, note, save, status);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const text = note.value.trim();
+    if (!text || busy) return;
+    save.disabled = true;
+    status.textContent = 'Saving...';
+    try {
+      await api('/api/annotations', { item_id: item.id, comment: text, rating: state.rating ?? null, memory: saved.memory });
+      state.note = text;
+      persist();
+      status.textContent = 'Saved';
+    } catch (e) {
+      status.textContent = e.message;
+      save.disabled = false;
+    }
+  };
+  return el('div', { className: 'feedback' }, buttons, form);
 }
 
 function reading(items) {
@@ -174,7 +206,7 @@ function showIdeas(e) {
     box.firstChild.append(el('h2', { className: 'theme', textContent: theme }),
       el('ul', { className: 'ideas' }, ...ideas.map((i) => el('li', {},
         el('span', { className: `kind ${i.kind}`, textContent: KINDS[i.kind] }),
-        el('strong', { textContent: i.title }), el('br'), inline(i.text), refs(i), rating(i.id, i.title)))));
+        el('strong', { textContent: i.title }), el('br'), inline(i.text), refs(i), feedback(i, e, i.title)))));
   }
   box.firstChild.append(reading(e.further_reading) || '', el('p', { className: 'closing' }, inline(e.closing)));
   showFromTop(box);
@@ -183,7 +215,7 @@ function showIdeas(e) {
 function showRecommendation(e) {
   const box = bubble(el('p', {}, el('strong', {}, inline(e.headline))), prose(e.body),
     el('p', { className: 'first-step' }, el('strong', { textContent: 'This week: ' }), inline(e.first_step)),
-    refs(e), rating(e.id, e.headline), reading(e.further_reading));
+    refs(e), feedback(e, e, e.headline), reading(e.further_reading));
   box.classList.add('wide');
   showFromTop(box);
 }
@@ -384,7 +416,7 @@ async function start() {
       : "Tell me what's going on: a challenge, a decision, or something that won't leave you alone. I'll ask a few questions first." }),
     beta && !saved.memory ? el('p', { className: 'small' }, 'This is a beta with one conversation each. Your messages go to Anthropic to write the answers, '
       + 'and searches for sources go to web search. The conversation is saved only in this browser. I record technical numbers such as time and '
-      + 'tokens, your ratings, and a scrambled version of your IP address to limit the beta (removed after 90 days). Please leave out real names.') : null,
+      + 'tokens, your ratings, notes you write on an answer (saved with that answer), and a scrambled version of your IP address to limit the beta (removed after 90 days). Please leave out real names.') : null,
     BRAINSTORM && !saved.memory ? choices : null));
   if (saved.memory) {
     show(el('div', { className: 'note', textContent: 'Your conversation so far' }));

@@ -27,8 +27,9 @@ def say(web, **kw):
 @pytest.fixture
 def local(tmp_path):
     agent = Agent(FakeClient(reply(search(*URL.values()), call("share_ideas", ideas())), reply(text("ok"))), tmp_path / "s")
-    web = TestClient(create_app(agent, ready=lambda: True, ratings_path=tmp_path / "r.csv"), base_url="http://127.0.0.1:4321")
-    web.ratings = tmp_path / "r.csv"
+    app = create_app(agent, ready=lambda: True, ratings_path=tmp_path / "r.csv", notes_path=tmp_path / "n.jsonl")
+    web = TestClient(app, base_url="http://127.0.0.1:4321")
+    web.ratings, web.notes = tmp_path / "r.csv", tmp_path / "n.jsonl"
     return web
 
 
@@ -44,7 +45,8 @@ def hosted(tmp_path, monkeypatch):
             monkeypatch.setattr(config, k, v)
         client = FakeClient(*(script or [reply(text("ok"))] * 40))
         usage = Usage(tmp_path / "u.sqlite3")
-        app = create_app(Agent(client, tmp_path / "s"), ready=lambda: True, ratings_path=tmp_path / "r.csv", usage=usage)
+        app = create_app(Agent(client, tmp_path / "s"), ready=lambda: True, ratings_path=tmp_path / "r.csv", usage=usage,
+                         notes_path=tmp_path / "n.jsonl")
         web = TestClient(app, base_url="https://api.example", headers={"origin": SITE, "fly-client-ip": "1.1.1.1"})
         web.usage, web.fake, web.ratings = usage, client, tmp_path / "r.csv"
         return web
@@ -180,7 +182,7 @@ def test_huge_body_is_refused(hosted):
 def test_hosted_keeps_no_text_or_addresses(hosted, tmp_path):
     web = hosted()
     say(web, text="private thing", visitor="visitor-abc")
-    item = session.rating_id("idea")
+    item = session.rating_id("t1", 0, "idea")
     web.post("/api/ratings", json={"item_id": item, "title": "private title", "rating": 2})
     for path in tmp_path.iterdir():
         data = path.read_bytes()
@@ -215,3 +217,46 @@ def test_site_without_a_server_contacts_nobody(tmp_path, monkeypatch):
     site.build(None, "leadership.example")
     assert "connect-src 'none';" in (tmp_path / "dist/index.html").read_text()
     assert "window.API = null;" in (tmp_path / "dist/static/features.js").read_text()
+
+
+# --- notes on answers
+
+def note(web, item, mem, **kw):
+    return web.post("/api/annotations", json={"item_id": item, "comment": "Too generic for my team.", "memory": mem, **kw})
+
+
+def test_note_is_saved_with_the_answer_and_conversation(local):
+    first = say(local, text="My team avoids hard talks", mode="brainstorm")
+    item = next(e for e in parse(first) if e["type"] == "ideas")["ideas"][0]
+    assert note(local, item["id"], memory(first), rating=1).json() == {"ok": True}
+    row = json.loads(local.notes.read_text().splitlines()[0])
+    assert row["comment"] == "Too generic for my team." and row["rating"] == 1 and row["kind"] == "idea"
+    assert row["item"]["title"] == item["title"] and "id" not in row["item"]
+    assert row["scenario"] == {"mode": "brainstorm", "input": "My team avoids hard talks", "replies": []}
+    assert len(row["prompt_version"]) == 12
+
+
+@pytest.mark.parametrize("change", [{"comment": "  "}, {"comment": "x" * 2001}, {"rating": 4}])
+def test_bad_notes(local, change):
+    first = say(local, mode="brainstorm")
+    item = next(e for e in parse(first) if e["type"] == "ideas")["ideas"][0]["id"]
+    assert note(local, item, memory(first), **change).status_code == 422
+
+
+def test_note_needs_the_real_conversation(local):
+    first = say(local, mode="brainstorm")
+    item = next(e for e in parse(first) if e["type"] == "ideas")["ideas"][0]["id"]
+    assert note(local, "x.y", memory(first)).status_code == 404
+    assert note(local, item, "forged.memory").status_code == 404
+    assert note(local, session.rating_id("other", 0, "idea"), memory(first)).status_code == 404
+    assert note(local, session.rating_id("t1", 9, "idea"), memory(first)).status_code == 404
+    assert not local.notes.exists()
+
+
+def test_hosted_notes_keep_no_conversation(hosted, tmp_path):
+    web = hosted(reply(search(*URL.values()), call("share_recommendation", __import__("tests.fakes", fromlist=["x"]).recommendation(skip=True))))
+    first = say(web, text="private situation")
+    rec = next(e for e in parse(first) if e["type"] == "recommendation")
+    assert note(web, rec["id"], memory(first)).status_code == 200
+    saved = (tmp_path / "n.jsonl").read_text()
+    assert "private situation" not in saved and '"scenario": null' in saved and "Too generic" in saved
