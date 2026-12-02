@@ -4,7 +4,7 @@
 
 Becoming an Engineering Manager often means facing conversations nobody prepared you for. Leadership Mentor is a small AI agent to think those through with. It merges two thinkers I admire into one voice, always credits them, and points you to where you can read more.
 
-> **Status: not open yet.** The beta works on my computer. The [public page](https://leadership.inaedera.com) is a preview until I host the server. You can run the whole thing yourself: see [Run it yourself](#run-it-yourself).
+> **Status: not open yet.** The beta works on my machine until I host the server and is available on request. You can run the whole thing yourself: see [Run it yourself](#run-it-yourself).
 
 ## What a conversation looks like
 
