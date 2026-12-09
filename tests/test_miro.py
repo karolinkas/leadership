@@ -156,6 +156,8 @@ def test_only_real_brainstorm_ideas_can_be_posted(configured, tmp_path):
 
 
 def test_off_without_settings_or_when_hosted(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MIRO_TOKEN", "")   # whatever is in your own .env
+    monkeypatch.setattr(config, "MIRO_BOARD_ID", "")
     fake = FakeMiro()
     web = app_with(fake, tmp_path)
     mem, ids = brainstorm(web)
