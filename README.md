@@ -1,4 +1,4 @@
-# Leadership Mentor
+# Leadership Mentor Agent
 
 **A leadership mentor agent for managers, inspired by the ideas of Simon Sinek and Brené Brown.**
 
