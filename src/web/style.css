@@ -83,6 +83,10 @@ button:disabled { cursor: default; opacity: .45; }
 .note input { flex: 1; min-width: 0; font: inherit; font-size: .8rem; border: 0; border-bottom: var(--line); background: none; padding: .1rem .15rem; }
 .note input:focus { outline: none; background: var(--yellow); }
 .note button { border: var(--line); background: var(--lime); font-size: .74rem; padding: .05rem .5rem; }
+.miro { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; margin: .6rem 0; }
+.miro button { border: var(--line); background: var(--yellow); font-size: .8rem; font-weight: 600; padding: .15rem .7rem; }
+.miro-tick { float: right; margin-left: .5rem; }
+.miro-tick input { width: 1rem; height: 1rem; cursor: pointer; }
 .note-status { font-size: .74rem; color: var(--muted); }
 .rating button { border: var(--line); background: none; font-size: .74rem; padding: .05rem .5rem; }
 .rating button:hover, .rating button[aria-pressed=true] { background: var(--yellow); }

@@ -4,7 +4,7 @@ const MODES = { chat: 'chat mode', brainstorm: 'brainstorm mode' };
 const KINDS = { idea: 'idea', reframe: 'reframe', provocation: 'provocation', next_action: 'next action' };
 const { brainstorm: BRAINSTORM, icq: ICQ } = window.FEATURES;
 const RATINGS = ['not useful', 'useful', 'sparked something'];
-let mode = null, busy = false, beta = false, requestAccess = '';
+let mode = null, busy = false, beta = false, requestAccess = '', miro = false;
 // The conversation lives in this browser: what was shown, plus the signed memory the mentor needs.
 const STORE = 'leadership.v1';
 let saved = { entries: [], memory: null };
@@ -198,6 +198,7 @@ function reading(items) {
 }
 
 function showIdeas(e) {
+  const board = miro ? miroBoard(e) : null;
   const box = bubble();
   box.classList.add('wide');
   const groups = new Map();
@@ -205,11 +206,57 @@ function showIdeas(e) {
   for (const [theme, ideas] of groups) {
     box.firstChild.append(el('h2', { className: 'theme', textContent: theme }),
       el('ul', { className: 'ideas' }, ...ideas.map((i) => el('li', {},
-        el('span', { className: `kind ${i.kind}`, textContent: KINDS[i.kind] }),
+        board?.tick(i), el('span', { className: `kind ${i.kind}`, textContent: KINDS[i.kind] }),
         el('strong', { textContent: i.title }), el('br'), inline(i.text), refs(i), feedback(i, e, i.title)))));
   }
-  box.firstChild.append(reading(e.further_reading) || '', el('p', { className: 'closing' }, inline(e.closing)));
+  box.firstChild.append(board?.bar ?? '', reading(e.further_reading) || '', el('p', { className: 'closing' }, inline(e.closing)));
   showFromTop(box);
+}
+
+// Miro (local only): tick ideas, then post them to the board as sticky notes.
+// What is on the board is remembered with the conversation, so nothing is posted twice.
+function miroBoard(entry) {
+  const state = (entry.miro ??= { on: [], url: null });
+  const ticks = new Map();
+  const button = el('button', { type: 'button', textContent: 'Post to Miro', disabled: true });
+  const status = el('span', { className: 'note-status', role: 'status' });
+  const fresh = () => [...ticks].filter(([, b]) => b.checked && !b.disabled).map(([id]) => id);
+  const sync = () => {
+    for (const id of state.on) if (ticks.has(id)) Object.assign(ticks.get(id), { checked: true, disabled: true });
+    button.disabled = !fresh().length;
+  };
+  const say = (...parts) => status.replaceChildren(...parts,
+    ...(state.url ? [' ', link(state.url, 'Open the board')] : []));
+
+  button.onclick = async () => {
+    const ids = fresh();
+    if (busy || !ids.length) return;
+    setBusy(true);
+    button.disabled = true;
+    say('Posting...');
+    try {
+      const r = await (await api('/api/miro', { item_ids: ids, memory: saved.memory })).json();
+      saved.memory = r.memory;
+      state.on.push(...r.on_board.filter((id) => !state.on.includes(id)));
+      if (r.posted) state.url = r.board_url;
+      persist();
+      const done = `Posted ${r.posted} ${r.posted === 1 ? 'idea' : 'ideas'} to Miro.`;
+      say(...(r.error ? [r.posted ? `${done} ${r.error}` : r.error] : [done]));
+    } catch (err) { say(err.message); }
+    setBusy(false);
+    sync();
+  };
+  if (state.url) say('On Miro.');
+  return {
+    tick(idea) {
+      const box = el('input', { type: 'checkbox', ariaLabel: `Choose for Miro: ${idea.title}` });
+      box.onchange = sync;
+      ticks.set(idea.id, box);
+      queueMicrotask(sync);
+      return el('label', { className: 'miro-tick', title: 'Choose for Miro' }, box);
+    },
+    bar: el('div', { className: 'miro' }, button, status),
+  };
 }
 
 function showRecommendation(e) {
@@ -396,6 +443,7 @@ async function start() {
   await pause;
   typing(null);
   beta = Boolean(health?.beta);
+  miro = Boolean(health?.miro) && !beta;
   requestAccess = health?.request_access ?? '';
   $('beta').hidden = !beta;
   accessToken();

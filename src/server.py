@@ -10,10 +10,11 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from src import config, session as sessions
+from src import config, run_log, session as sessions
 from src.agent import Agent, cost
 from src.evals import annotations, eval_quality_logger
 from src.models import Mode
+from src.tools.miro import Miro, MiroError, board_url
 from src.usage import Limit, Usage
 
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; "
@@ -35,6 +36,11 @@ class Note(BaseModel):
     memory: str
 
 
+class MiroPost(BaseModel):
+    item_ids: list[str] = Field(min_length=1, max_length=20)
+    memory: str
+
+
 class Rating(BaseModel):
     item_id: str = Field(max_length=300)
     title: str = Field(default="", max_length=300)
@@ -43,9 +49,10 @@ class Rating(BaseModel):
 
 def create_app(agent: Agent | None = None, ready=config.has_api_key,
                ratings_path=eval_quality_logger.PATH, usage: Usage | None = None,
-               notes_path=annotations.PATH) -> FastAPI:
+               notes_path=annotations.PATH, miro: Miro | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     agent = agent or Agent()
+    miro = miro or Miro()
     if config.HOSTED:
         config.secret()  # fail at startup rather than on the first message
         usage = usage or Usage(config.LOGS / "usage.sqlite3")
@@ -85,7 +92,8 @@ def create_app(agent: Agent | None = None, ready=config.has_api_key,
 
     @app.get("/api/health")
     async def health():
-        return {"ready": ready(), "beta": config.HOSTED, "request_access": config.REQUEST_ACCESS_URL}
+        return {"ready": ready(), "beta": config.HOSTED, "request_access": config.REQUEST_ACCESS_URL,
+                "miro": config.miro_ready()}
 
     @app.post("/api/messages")
     async def send(message: Message, request: Request):
@@ -174,6 +182,48 @@ def create_app(agent: Agent | None = None, ready=config.has_api_key,
         if not saved:
             raise HTTPException(404, "This answer can no longer be annotated.")
         return {"ok": True}
+
+    @app.post("/api/miro")
+    async def post_to_miro(post: MiroPost):
+        if not config.miro_ready():
+            raise HTTPException(404, "Miro isn't set up. Add MIRO_TOKEN and MIRO_BOARD_ID to .env, then restart.")
+        try:
+            session = sessions.load(post.memory)
+            ids = {item: sessions.read_rating_id(item) for item in post.item_ids}
+        except (sessions.BadToken, zlib.error, ValueError, KeyError, TypeError):
+            raise HTTPException(404, "These ideas can no longer be posted.")
+        if session.id in running:
+            raise HTTPException(409, "I'm still answering your last message.")
+        ideas, key_of = [], {}
+        for item, (tool_use_id, index, _kind) in ids.items():
+            key = key_of[item] = f"{tool_use_id}:{index}"
+            found = annotations.find_item(session, tool_use_id, index)
+            if found is None or "theme" not in found[0]:  # only brainstorm ideas, as the agent wrote them
+                raise HTTPException(404, "These ideas can no longer be posted.")
+            if key not in session.miro_posted and key not in dict(ideas):
+                ideas.append((key, found[0]))
+
+        error = None
+        before = len(session.miro_posted)
+        try:
+            running.add(session.id)
+            await miro.post(ideas, session)
+        except MiroError as e:
+            error = str(e)
+        finally:
+            running.discard(session.id)
+        posted = len(session.miro_posted) - before
+        url = board_url(session.miro_frame)
+        try:
+            run_log.append_jsonl(agent.log_path, {
+                "session_id": session.id, "timestamp": run_log.now(), "kind": "miro",
+                "stickies_posted": posted, "miro_board_url": url, "error": error,
+            })
+        except OSError:
+            pass
+        # Whatever reached the board is remembered, even when Miro failed halfway.
+        return {"posted": posted, "on_board": [i for i, k in key_of.items() if k in session.miro_posted],
+                "board_url": url, "error": error, "memory": sessions.save(session)}
 
     if not config.HOSTED:
         @app.get("/")

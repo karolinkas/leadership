@@ -16,16 +16,20 @@ def summarise(runs: list[dict], evals: list[dict], ratings: list[int],
     def show(value, fmt):
         return "-" if value is None else format(value, fmt)
 
+    miro = [r for r in runs if r.get("kind") == "miro"]
+    runs = [r for r in runs if r.get("kind") != "miro"]
     ok = [r for r in runs if r.get("outcome") == "ok"]
     with_ideas = [r["stickies_generated"] for r in ok if r.get("stickies_generated")]
     score, rating = avg(e.get("score") for e in evals), avg(ratings)
     rows = [
-        ("Sessions", str(len({r["session_id"] for r in runs}))),
+        ("Sessions", str(len({r["session_id"] for r in runs + miro}))),
         ("Runs (ok / failed / cancelled)", " / ".join(
             str(sum(r.get("outcome") == o for r in runs)) for o in ("ok", "error", "cancelled"))),
         ("  in chat / brainstorm", f"{sum(r.get('mode') == 'chat' for r in runs)} / "
                                    f"{sum(r.get('mode') == 'brainstorm' for r in runs)}"),
         ("Avg ideas per brainstorm", show(avg(with_ideas), ".1f")),
+        ("Stickies posted to Miro (failed posts)", f"{sum(r.get('stickies_posted') or 0 for r in miro)}"
+                                                   f" ({sum(bool(r.get('error')) for r in miro)})"),
         ("Avg latency (s)", show(avg(r["latency_ms"] / 1000 for r in ok), ".1f")),
         ("Avg tokens in / out", f"{show(avg(sum(r['tokens_used'][k] for k in ('input', 'cache_read', 'cache_write')) for r in ok), ',.0f')}"
                                 f" / {show(avg(r['tokens_used']['output'] for r in ok), ',.0f')}"),

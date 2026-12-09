@@ -38,6 +38,9 @@ class Session:
     state: State = field(default_factory=State)
     known_urls: dict[str, str] = field(default_factory=dict)   # normalised -> as searched
     grant: str | None = None                                   # access grant it was started with
+    miro_frame: str | None = None                              # this conversation's frame on the board
+    miro_in_frame: int = 0                                     # stickies already in that frame
+    miro_posted: list[str] = field(default_factory=list)       # "tool_use_id:index" of posted ideas
 
 
 class BadToken(Exception):
@@ -70,7 +73,8 @@ def save(session: Session) -> str:
 
 def load(token: str) -> Session:
     raw = json.loads(zlib.decompress(unseal("memory", token)))  # only after the signature is checked
-    return Session(raw["id"], State(**raw["state"]), raw["known_urls"], raw["grant"])
+    return Session(raw["id"], State(**raw["state"]), raw["known_urls"], raw["grant"],
+                   raw.get("miro_frame"), raw.get("miro_in_frame", 0), raw.get("miro_posted", []))
 
 
 def rating_id(tool_use_id: str, index: int, kind: str) -> str:

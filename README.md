@@ -37,11 +37,14 @@ Becoming an Engineering Manager often means facing conversations nobody prepared
  | signed by the server        |  streamed    |    daily spending stop             |
  +-----------------------------+   events     |  - agent loop ----------------+    |
                                               |  - logs (no message text)     |    |
-                                              +-------------------------------|----+
-                                                                              v
-                                                       Claude Messages API, with tools:
-                                                       web_search, ask_clarifying_question,
-                                                       share_recommendation
+                                              |  - Miro posts (local only) ---|--+ |
+                                              +-------------------------------|--|-+
+                                                                              v  v
+                                                       Claude Messages API,      Miro REST API:
+                                                       with tools: web_search,   approved ideas
+                                                       ask_clarifying_question,  as sticky notes
+                                                       share_recommendation,
+                                                       share_ideas
 ```
 
 **One message, step by step**
@@ -70,6 +73,7 @@ Becoming an Engineering Manager often means facing conversations nobody prepared
 
 - **The conversation lives in your browser, not on the server.** No login, no database of other people's private conversations, and deleting it is in your hands. The server signs it, so it cannot be edited to bypass the rules. It is signed, not encrypted: you can read your own conversation.
 - **No message text in the hosted logs.** The numbers needed to run and improve the agent are enough.
+- **Miro posts only what you approve, and only locally.** Nothing reaches Miro until you tick an idea and press the button. The server posts the idea as the agent wrote it, looked up in the signed conversation, so the page cannot send anything else. It uses one token from the owner's Miro account, so it is off in the hosted beta: visitors' ideas would otherwise end up in someone else's Miro.
 - **Beta limits without accounts.** A random browser ID and a scrambled IP address count tries. Clearing the browser can get around the first, so a daily spending stop and a limit in the Claude Console are the real protection.
 
 **The website**
@@ -138,6 +142,7 @@ Eval 2 avg rating                   2.00
 | `links_removed` | links still invalid after two corrections, so removed |
 | `links_missing` | citations shown without a link |
 | `clarifying_questions`, `stickies_generated` | questions asked and ideas shown |
+| `stickies_posted`, `miro_board_url` | ideas posted to Miro and where; written on a separate line with `kind: "miro"`, plus `error` if Miro refused |
 | `model` | the model that answered |
 
 Locally, the line also contains your message and the questions; that can be turned off. The hosted version never stores message text. It does store ratings, which cost has been spent today, and how many tries each scrambled visitor ID and IP address has used. That last part is deleted after 90 days.
@@ -185,7 +190,17 @@ The first run installs everything, including Python 3.12, inside the project fol
 | `./run site` | builds the public website into `dist/` | free |
 | `./run grant` | makes an access link for the hosted beta | free |
 
-Running locally, logs stay in `logs/` and include your messages; set `LOG_USER_INPUT=false` in `.env` to leave them out. The brainstorm mode and the 90s look are switched off in `src/web/features.js`.
+Running locally, logs stay in `logs/` and include your messages; set `LOG_USER_INPUT=false` in `.env` to leave them out. The brainstorm mode and the 90s look are switched off in `src/web/features.js`. To post brainstorm ideas to Miro, see [Miro (local only)](#miro-local-only).
+
+## Miro (local only)
+
+In brainstorm mode, each idea has a checkbox. Tick the ones worth keeping and press **Post to Miro**: each becomes a sticky note, coloured by kind, in a frame for this conversation on your board. The conversation remembers what is already on the board, so nothing is posted twice.
+
+1. In Miro, go to Settings > Your apps > **Create new app**, give it the scopes `boards:read` and `boards:write`, then **Install app and get OAuth token** into the team that owns your board.
+2. In `.env`, set `MIRO_TOKEN` to that token and `MIRO_BOARD_ID` to the part after `/board/` in the board's URL. Restart.
+3. Brainstorm mode is hidden by default: set `brainstorm: true` in `src/web/features.js`.
+
+The stickies are written with your token, so they land in your Miro account. That is why this works only when you run the app yourself: in the hosted beta it is switched off, so visitors' ideas never end up in someone else's Miro. Letting each person connect their own Miro account would need sign-in with Miro (OAuth) and encrypted tokens, which is not built.
 
 ## What is in this repository
 
@@ -193,10 +208,11 @@ Running locally, logs stay in `logs/` and include your messages; set `LOG_USER_I
 |---|---|
 | `src/agent.py` | the agent loop: calls Claude, runs tools, enforces the rules, undoes failed turns |
 | `src/tools/brainstorm.py` | tool definitions and the link check |
+| `src/tools/miro.py` | posts approved ideas to a Miro board as sticky notes |
 | `src/models.py` | the exact shapes of questions, recommendations and ideas |
 | `src/knowledge/` | the prompts: the mentor's voice, and summaries of both thinkers' concepts |
-| `src/server.py` | the web server: streaming, origin checks, beta limits |
-| `src/session.py` | browser memory: signing conversations, ratings and access links |
+| `src/server.py` | the web server: streaming, origin checks, beta limits, posting to Miro |
+| `src/session.py` | browser memory: signing conversations, ratings and access links, and what is already on Miro |
 | `src/usage.py` | beta limits and the daily spending stop |
 | `src/evals/` | the automatic evaluation, its scenarios, and the rating log |
 | `src/monitor.py`, `src/run_log.py` | observability: run logs and the summary |
@@ -219,7 +235,6 @@ Prepared, not running. The page needs the server to be reachable over https.
 
 ## Not built yet
 
-- **Miro:** posting brainstorm ideas to a Miro board as sticky notes, after you approve them.
 - **Retrieval:** answers grounded in a small library of notes instead of only the prompt and web search.
 - **Hosting:** the server is ready for it, but not running anywhere yet.
 
