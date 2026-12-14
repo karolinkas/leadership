@@ -1,6 +1,8 @@
 #!/bin/sh
 # Shortcut for the project's own Python. Examples: ./run app, ./run test, ./run monitor
 cd "$(dirname "$0")" || exit 1
+# Docker needs no local Python, so it goes before the install below.
+[ "$1" = docker ] && { shift; exec docker compose up --build "$@"; }
 if [ ! -x .venv/bin/python ]; then
   export UV_PYTHON_INSTALL_DIR="$PWD/.tools/python" UV_CACHE_DIR="$PWD/.tools/cache"
   [ -x .tools/bin/uv ] || { python3 -m venv .tools && .tools/bin/pip -q install uv; } || exit 1
@@ -16,5 +18,5 @@ case "$cmd" in
   site)    exec .venv/bin/python -m src.site ;;
   eval-feedback) exec .venv/bin/python -m src.evals.eval_feedback "$@" ;;
   eval)    exec .venv/bin/python -m src.evals.eval_attribution "$@" ;;
-  *) echo "Usage: ./run app | demo | test | monitor | grant | site | eval [--check-judge] [--limit N] | eval-feedback"; exit 2 ;;
+  *) echo "Usage: ./run app | docker | demo | test | monitor | grant | site | eval [--check-judge] [--limit N] | eval-feedback"; exit 2 ;;
 esac

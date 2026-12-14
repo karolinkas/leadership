@@ -178,9 +178,21 @@ cp .env.example .env     # then add your ANTHROPIC_API_KEY and a long random STA
 
 The first run installs everything, including Python 3.12, inside the project folder. No key yet? `./run demo` shows the interface with canned answers at http://localhost:4399.
 
+### With Docker
+
+If you have [Docker](https://www.docker.com/products/docker-desktop/), you need no Python at all:
+
+```sh
+cp .env.example .env     # then add your ANTHROPIC_API_KEY and a long random STATE_SECRET
+./run docker             # same as: docker compose up --build. Then open http://localhost:4321
+```
+
+`compose.yaml` reads your `.env`, opens the port only to this computer, and keeps the logs in `logs/` just like `./run app`. If `./run app` is already using port 4321, start it with `DOCKER_PORT=4322 ./run docker`. Docker is stricter about `.env` than Python: every comment line must start with `#`. After changing code, `./run docker` rebuilds the image. Stop it with Ctrl+C, or `docker compose down`.
+
 | Command | What it does | Cost |
 |---|---|---|
 | `./run app` | the mentor, on this computer only | per message |
+| `./run docker` | the same, in a Docker container | per message |
 | `./run demo` | the interface with canned answers | free |
 | `./run test` | unit tests, no network | free |
 | `./run eval --check-judge` | checks the evaluation judge on five known answers | small |
@@ -219,7 +231,9 @@ The stickies are written with your token, so they land in your Miro account. Tha
 | `src/web/` | the chat page: plain HTML, CSS and JavaScript |
 | `src/site.py` | builds the public website from `src/web/` |
 | `tests/` | unit tests with a scripted stand-in for Claude, so they never call the API |
-| `Dockerfile`, `fly.toml` | hosting setup, prepared but not in use |
+| `Dockerfile` | the server's container image, used both locally and for hosting |
+| `compose.yaml` | runs that image on this computer: `./run docker` |
+| `fly.toml` | hosting settings for Fly.io, prepared but not in use |
 
 The website at leadership.inaedera.com is built from this code and lives on the `gh-pages` branch. It uses Hanken Grotesk, under the SIL Open Font License.
 
@@ -227,7 +241,7 @@ The website at leadership.inaedera.com is built from this code and lives on the 
 
 Prepared, not running. The page needs the server to be reachable over https.
 
-1. Host the server: `Dockerfile` builds it, `fly.toml` has settings for Fly.io. It needs `HOSTED=true`, `STATE_SECRET`, `ANTHROPIC_API_KEY`, `SITE_ORIGIN` and `API_HOST`, and a persistent folder in `DATA_DIR` for the limits.
+1. Host the server: `Dockerfile` builds it (the same image `./run docker` runs locally), `fly.toml` has settings for Fly.io. It needs `HOSTED=true`, `STATE_SECRET`, `ANTHROPIC_API_KEY`, `SITE_ORIGIN` and `API_HOST`, and a persistent folder in `DATA_DIR` for the limits.
 2. Set a monthly spending limit in the Claude Console. The beta allows one conversation of up to 15 messages per visitor and at most 3 per IP address, and stops at about $5 a day, but a determined visitor can get around the per-person limit.
 3. Set `SITE_API` in `.env` to the server's address, run `./run site`, and publish `dist/` to the `gh-pages` branch.
 

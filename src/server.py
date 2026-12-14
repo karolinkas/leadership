@@ -247,4 +247,4 @@ if __name__ == "__main__":
         print(f"Open http://localhost:{config.PORT}")
         if not config.has_api_key():
             print("No ANTHROPIC_API_KEY found: the page will load, but the mentor can't answer yet.")
-        uvicorn.run(create_app(), host="127.0.0.1", port=config.PORT, log_level="warning")
+        uvicorn.run(create_app(), host=config.BIND_HOST, port=config.PORT, log_level="warning")

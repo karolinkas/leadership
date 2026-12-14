@@ -27,6 +27,8 @@ MAX_BODY_BYTES = 4_000_000
 MODEL = os.getenv("MODEL") or "claude-opus-5-5"
 EFFORT = os.getenv("EFFORT") or "medium"
 PORT = int(os.getenv("PORT") or 4321)
+# Where the local server listens. In Docker it must be 0.0.0.0; the host check still allows only localhost.
+BIND_HOST = os.getenv("BIND_HOST") or "127.0.0.1"
 LOG_USER_INPUT = not HOSTED and (os.getenv("LOG_USER_INPUT") or "true").lower() != "false"
 
 MAX_TOKENS = 16_000

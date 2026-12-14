@@ -1,0 +1,14 @@
+# Runs the mentor locally in Docker: docker compose up --build, then open http://localhost:4321
+services:
+  mentor:
+    build: .
+    env_file:
+      - path: .env          # your ANTHROPIC_API_KEY, STATE_SECRET, and optional Miro settings
+        required: false
+    environment:
+      BIND_HOST: 0.0.0.0    # listen inside the container; only this computer can reach the port
+      PORT: "4321"
+    ports:
+      - "127.0.0.1:${DOCKER_PORT:-4321}:4321"   # DOCKER_PORT=4322 if ./run app already uses 4321
+    volumes:
+      - ./logs:/app/logs    # run logs, ratings and notes stay in this folder, as without Docker
