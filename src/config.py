@@ -27,6 +27,8 @@ MAX_BODY_BYTES = 4_000_000
 MODEL = os.getenv("MODEL") or "claude-opus-5-5"
 EFFORT = os.getenv("EFFORT") or "medium"
 PORT = int(os.getenv("PORT") or 4321)
+# Where the local server listens. In Docker it must be 0.0.0.0; the host check still allows only localhost.
+BIND_HOST = os.getenv("BIND_HOST") or "127.0.0.1"
 LOG_USER_INPUT = not HOSTED and (os.getenv("LOG_USER_INPUT") or "true").lower() != "false"
 
 MAX_TOKENS = 16_000
@@ -35,6 +37,15 @@ MAX_SEARCHES = 4
 MIN_QUESTIONS, MAX_QUESTIONS = 3, 5
 MAX_LINK_RETRIES = 2
 MAX_INPUT_CHARS = 8_000
+
+# Miro add-on, local only: approved brainstorm ideas go to this board in the owner's Miro account.
+MIRO_TOKEN = os.getenv("MIRO_TOKEN") or ""
+MIRO_BOARD_ID = os.getenv("MIRO_BOARD_ID") or ""
+
+
+def miro_ready() -> bool:
+    """Never when hosted: visitors' ideas would end up in the owner's Miro account."""
+    return not HOSTED and bool(MIRO_TOKEN and MIRO_BOARD_ID)
 
 
 def has_api_key() -> bool:

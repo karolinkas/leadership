@@ -35,7 +35,7 @@ class Agent:
         self._client = client
         self._system = config.system_prompt()
         self._tools = tools.tool_definitions()
-        self._log_path = log_path or config.LOGS / "sessions.jsonl"
+        self.log_path = log_path or config.LOGS / "sessions.jsonl"
 
     @property
     def client(self):
@@ -259,7 +259,7 @@ class Agent:
     def _write_log(self, session, text, mode, outcome, started, stats) -> None:
         keep = config.LOG_USER_INPUT
         try:
-            run_log.append_jsonl(self._log_path, {
+            run_log.append_jsonl(self.log_path, {
                 "session_id": session.id,
                 "timestamp": run_log.now(),
                 "mode": mode,
@@ -267,8 +267,8 @@ class Agent:
                 "user_input": text if keep else None,
                 "clarifying_questions": stats["questions"] if keep else len(stats["questions"]),
                 "stickies_generated": stats["ideas"],
-                "stickies_posted": None,   # Miro add-on
-                "miro_board_url": None,    # Miro add-on
+                "stickies_posted": None,   # logged separately, when the manager posts to Miro
+                "miro_board_url": None,
                 "latency_ms": round((time.monotonic() - started) * 1000),
                 "tokens_used": {k: stats[k] for k in ("input", "output", "cache_read", "cache_write")},
                 "searches": stats["searches"],

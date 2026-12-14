@@ -37,11 +37,14 @@ Becoming an Engineering Manager often means facing conversations nobody prepared
  | signed by the server        |  streamed    |    daily spending stop             |
  +-----------------------------+   events     |  - agent loop ----------------+    |
                                               |  - logs (no message text)     |    |
-                                              +-------------------------------|----+
-                                                                              v
-                                                       Claude Messages API, with tools:
-                                                       web_search, ask_clarifying_question,
-                                                       share_recommendation
+                                              |  - Miro posts (local only) ---|--+ |
+                                              +-------------------------------|--|-+
+                                                                              v  v
+                                                       Claude Messages API,      Miro REST API:
+                                                       with tools: web_search,   approved ideas
+                                                       ask_clarifying_question,  as sticky notes
+                                                       share_recommendation,
+                                                       share_ideas
 ```
 
 **One message, step by step**
@@ -70,6 +73,7 @@ Becoming an Engineering Manager often means facing conversations nobody prepared
 
 - **The conversation lives in your browser, not on the server.** No login, no database of other people's private conversations, and deleting it is in your hands. The server signs it, so it cannot be edited to bypass the rules. It is signed, not encrypted: you can read your own conversation.
 - **No message text in the hosted logs.** The numbers needed to run and improve the agent are enough.
+- **Miro posts only what you approve, and only locally.** Nothing reaches Miro until you tick an idea and press the button. The server posts the idea as the agent wrote it, looked up in the signed conversation, so the page cannot send anything else. It uses one token from the owner's Miro account, so it is off in the hosted beta: visitors' ideas would otherwise end up in someone else's Miro.
 - **Beta limits without accounts.** A random browser ID and a scrambled IP address count tries. Clearing the browser can get around the first, so a daily spending stop and a limit in the Claude Console are the real protection.
 
 **The website**
@@ -138,6 +142,7 @@ Eval 2 avg rating                   2.00
 | `links_removed` | links still invalid after two corrections, so removed |
 | `links_missing` | citations shown without a link |
 | `clarifying_questions`, `stickies_generated` | questions asked and ideas shown |
+| `stickies_posted`, `miro_board_url` | ideas posted to Miro and where; written on a separate line with `kind: "miro"`, plus `error` if Miro refused |
 | `model` | the model that answered |
 
 Locally, the line also contains your message and the questions; that can be turned off. The hosted version never stores message text. It does store ratings, which cost has been spent today, and how many tries each scrambled visitor ID and IP address has used. That last part is deleted after 90 days.
@@ -173,9 +178,21 @@ cp .env.example .env     # then add your ANTHROPIC_API_KEY and a long random STA
 
 The first run installs everything, including Python 3.12, inside the project folder. No key yet? `./run demo` shows the interface with canned answers at http://localhost:4399.
 
+### With Docker
+
+If you have [Docker](https://www.docker.com/products/docker-desktop/), you need no Python at all:
+
+```sh
+cp .env.example .env     # then add your ANTHROPIC_API_KEY and a long random STATE_SECRET
+./run docker             # same as: docker compose up --build. Then open http://localhost:4321
+```
+
+`compose.yaml` reads your `.env`, opens the port only to this computer, and keeps the logs in `logs/` just like `./run app`. If `./run app` is already using port 4321, start it with `DOCKER_PORT=4322 ./run docker`. Docker is stricter about `.env` than Python: every comment line must start with `#`. After changing code, `./run docker` rebuilds the image. Stop it with Ctrl+C, or `docker compose down`.
+
 | Command | What it does | Cost |
 |---|---|---|
 | `./run app` | the mentor, on this computer only | per message |
+| `./run docker` | the same, in a Docker container | per message |
 | `./run demo` | the interface with canned answers | free |
 | `./run test` | unit tests, no network | free |
 | `./run eval --check-judge` | checks the evaluation judge on five known answers | small |
@@ -185,7 +202,17 @@ The first run installs everything, including Python 3.12, inside the project fol
 | `./run site` | builds the public website into `dist/` | free |
 | `./run grant` | makes an access link for the hosted beta | free |
 
-Running locally, logs stay in `logs/` and include your messages; set `LOG_USER_INPUT=false` in `.env` to leave them out. The brainstorm mode and the 90s look are switched off in `src/web/features.js`.
+Running locally, logs stay in `logs/` and include your messages; set `LOG_USER_INPUT=false` in `.env` to leave them out. The brainstorm mode and the 90s look are switched off in `src/web/features.js`. To post brainstorm ideas to Miro, see [Miro (local only)](#miro-local-only).
+
+## Miro (local only)
+
+In brainstorm mode, each idea has a checkbox. Tick the ones worth keeping and press **Post to Miro**: each becomes a sticky note, coloured by kind, in a frame for this conversation on your board. The conversation remembers what is already on the board, so nothing is posted twice.
+
+1. In Miro, go to Settings > Your apps > **Create new app**, give it the scopes `boards:read` and `boards:write`, then **Install app and get OAuth token** into the team that owns your board.
+2. In `.env`, set `MIRO_TOKEN` to that token and `MIRO_BOARD_ID` to the part after `/board/` in the board's URL. Restart.
+3. Brainstorm mode is hidden by default: set `brainstorm: true` in `src/web/features.js`.
+
+The stickies are written with your token, so they land in your Miro account. That is why this works only when you run the app yourself: in the hosted beta it is switched off, so visitors' ideas never end up in someone else's Miro. Letting each person connect their own Miro account would need sign-in with Miro (OAuth) and encrypted tokens, which is not built.
 
 ## What is in this repository
 
@@ -193,17 +220,20 @@ Running locally, logs stay in `logs/` and include your messages; set `LOG_USER_I
 |---|---|
 | `src/agent.py` | the agent loop: calls Claude, runs tools, enforces the rules, undoes failed turns |
 | `src/tools/brainstorm.py` | tool definitions and the link check |
+| `src/tools/miro.py` | posts approved ideas to a Miro board as sticky notes |
 | `src/models.py` | the exact shapes of questions, recommendations and ideas |
 | `src/knowledge/` | the prompts: the mentor's voice, and summaries of both thinkers' concepts |
-| `src/server.py` | the web server: streaming, origin checks, beta limits |
-| `src/session.py` | browser memory: signing conversations, ratings and access links |
+| `src/server.py` | the web server: streaming, origin checks, beta limits, posting to Miro |
+| `src/session.py` | browser memory: signing conversations, ratings and access links, and what is already on Miro |
 | `src/usage.py` | beta limits and the daily spending stop |
 | `src/evals/` | the automatic evaluation, its scenarios, and the rating log |
 | `src/monitor.py`, `src/run_log.py` | observability: run logs and the summary |
 | `src/web/` | the chat page: plain HTML, CSS and JavaScript |
 | `src/site.py` | builds the public website from `src/web/` |
 | `tests/` | unit tests with a scripted stand-in for Claude, so they never call the API |
-| `Dockerfile`, `fly.toml` | hosting setup, prepared but not in use |
+| `Dockerfile` | the server's container image, used both locally and for hosting |
+| `compose.yaml` | runs that image on this computer: `./run docker` |
+| `fly.toml` | hosting settings for Fly.io, prepared but not in use |
 
 The website at leadership.inaedera.com is built from this code and lives on the `gh-pages` branch. It uses Hanken Grotesk, under the SIL Open Font License.
 
@@ -211,7 +241,7 @@ The website at leadership.inaedera.com is built from this code and lives on the 
 
 Prepared, not running. The page needs the server to be reachable over https.
 
-1. Host the server: `Dockerfile` builds it, `fly.toml` has settings for Fly.io. It needs `HOSTED=true`, `STATE_SECRET`, `ANTHROPIC_API_KEY`, `SITE_ORIGIN` and `API_HOST`, and a persistent folder in `DATA_DIR` for the limits.
+1. Host the server: `Dockerfile` builds it (the same image `./run docker` runs locally), `fly.toml` has settings for Fly.io. It needs `HOSTED=true`, `STATE_SECRET`, `ANTHROPIC_API_KEY`, `SITE_ORIGIN` and `API_HOST`, and a persistent folder in `DATA_DIR` for the limits.
 2. Set a monthly spending limit in the Claude Console. The beta allows one conversation of up to 15 messages per visitor and at most 3 per IP address, and stops at about $5 a day, but a determined visitor can get around the per-person limit.
 3. Set `SITE_API` in `.env` to the server's address, run `./run site`, and publish `dist/` to the `gh-pages` branch.
 
@@ -219,7 +249,6 @@ Prepared, not running. The page needs the server to be reachable over https.
 
 ## Not built yet
 
-- **Miro:** posting brainstorm ideas to a Miro board as sticky notes, after you approve them.
 - **Retrieval:** answers grounded in a small library of notes instead of only the prompt and web search.
 - **Hosting:** the server is ready for it, but not running anywhere yet.
 
