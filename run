@@ -16,7 +16,8 @@ case "$cmd" in
   monitor) exec .venv/bin/python -m src.monitor ;;
   grant)   exec .venv/bin/python -m src.grant "$@" ;;
   site)    exec .venv/bin/python -m src.site ;;
+  mcp-miro) exec .venv/bin/python -m src.mcp_miro ;;
   eval-feedback) exec .venv/bin/python -m src.evals.eval_feedback "$@" ;;
   eval)    exec .venv/bin/python -m src.evals.eval_attribution "$@" ;;
-  *) echo "Usage: ./run app | docker | demo | test | monitor | grant | site | eval [--check-judge] [--limit N] | eval-feedback"; exit 2 ;;
+  *) echo "Usage: ./run app | docker | demo | test | monitor | grant | site | eval [--check-judge] [--limit N] | eval-feedback | mcp-miro"; exit 2 ;;
 esac

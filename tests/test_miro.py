@@ -118,6 +118,9 @@ def test_posts_ticked_ideas_once(configured, tmp_path):
     assert len(fake.posted("sticky_notes")) == 3
 
     rows = run_log.read_jsonl(tmp_path / "s.jsonl")
+    first = [r for r in rows if r.get("kind") == "miro"][0]["stickies"]
+    assert [(s["key"], s["sticky_id"], s["frame_id"]) for s in first] == [
+        ("t1:0", "item3", frame_id), ("t1:1", "item4", frame_id)]   # ids Miro gave the stickies
     assert [r["stickies_posted"] for r in rows if r.get("kind") == "miro"] == [2, 1, 0]
     assert dict(summarise(rows, [], []))["Stickies posted to Miro (failed posts)"] == "3 (0)"
 

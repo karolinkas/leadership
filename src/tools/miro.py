@@ -69,7 +69,7 @@ class Miro:
             raise MiroError("Miro is rate-limiting right now. Wait a moment and try again.")
         if r.status_code >= 400:
             raise MiroError(f"Miro had a problem ({r.status_code}). Please try again.")
-        return r.json()
+        return r.json() if r.content else {}
 
     async def _free_x(self) -> float:
         """Just right of every frame already on the board, so a new frame never covers old ones."""
@@ -95,19 +95,20 @@ class Miro:
         })
         return data["id"]
 
-    async def post(self, ideas: list[dict], place) -> None:
+    async def post(self, ideas: list[dict], place, record: list | None = None) -> None:
         """One sticky per idea, in a grid inside the conversation's frame. A full frame gets a new one.
 
         `place` is the session: its miro_frame, miro_in_frame and miro_posted are updated after
         every step, so a failure halfway still remembers what reached the board. Each idea is
-        a (key, idea) pair; the key goes into miro_posted.
+        a (key, idea) pair; the key goes into miro_posted. If given, `record` collects which
+        sticky holds which idea, so feedback can be matched to the board later.
         """
         for key, idea in ideas:
             if place.miro_frame is None or place.miro_in_frame >= COLUMNS_PER_FRAME * ROWS_PER_FRAME:
                 place.miro_frame, place.miro_in_frame = await self.create_frame(FRAME_TITLE), 0
             n = place.miro_in_frame
             column, row = n % COLUMNS_PER_FRAME, n // COLUMNS_PER_FRAME
-            await self._call("POST", "sticky_notes", json={
+            sticky = await self._call("POST", "sticky_notes", json={
                 "data": {"content": content(idea), "shape": "square"},
                 "style": {"fillColor": COLOURS.get(idea.get("kind"), "light_yellow")},
                 # Relative to the frame's top left corner, at the sticky's centre.
@@ -118,3 +119,22 @@ class Miro:
             })
             place.miro_in_frame += 1
             place.miro_posted.append(key)
+            if record is not None:
+                record.append({"key": key, "sticky_id": sticky.get("id"), "frame_id": place.miro_frame,
+                               "kind": idea.get("kind"), "title": idea.get("title")})
+
+    async def get_sticky(self, sticky_id: str) -> dict:
+        return await self._call("GET", f"sticky_notes/{sticky_id}")
+
+    async def update_sticky(self, sticky_id: str, text: str | None = None, colour: str | None = None) -> dict:
+        """New text (plain, escaped here) and/or a new colour. Position and frame stay as they are."""
+        body: dict = {}
+        if text is not None:
+            body["data"] = {"content": "".join(f"<p>{html.escape(line, quote=False)}</p>"
+                                               for line in text.strip().split("\n") if line.strip())}
+        if colour is not None:
+            body["style"] = {"fillColor": colour}
+        return await self._call("PATCH", f"sticky_notes/{sticky_id}", json=body)
+
+    async def delete_sticky(self, sticky_id: str) -> None:
+        await self._call("DELETE", f"sticky_notes/{sticky_id}")

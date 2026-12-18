@@ -17,7 +17,7 @@ def summarise(runs: list[dict], evals: list[dict], ratings: list[int],
         return "-" if value is None else format(value, fmt)
 
     miro = [r for r in runs if r.get("kind") == "miro"]
-    runs = [r for r in runs if r.get("kind") != "miro"]
+    runs = [r for r in runs if "kind" not in r]   # Miro posts and edits are not agent runs
     ok = [r for r in runs if r.get("outcome") == "ok"]
     with_ideas = [r["stickies_generated"] for r in ok if r.get("stickies_generated")]
     score, rating = avg(e.get("score") for e in evals), avg(ratings)

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mentor-miro": {
+      "command": "./run",
+      "args": ["mcp-miro"]
+    }
+  }
+}

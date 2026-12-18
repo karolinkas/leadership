@@ -200,6 +200,7 @@ cp .env.example .env     # then add your ANTHROPIC_API_KEY and a long random STA
 | `./run eval` | the automatic evaluation, all ten scenarios | a few dollars |
 | `./run monitor` | the observability summary | free |
 | `./run site` | builds the public website into `dist/` | free |
+| `./run mcp-miro` | the MCP server for adjusting the Miro board (Claude Code starts it for you) | free |
 | `./run grant` | makes an access link for the hosted beta | free |
 
 Running locally, logs stay in `logs/` and include your messages; set `LOG_USER_INPUT=false` in `.env` to leave them out. The brainstorm mode and the 90s look are switched off in `src/web/features.js`. To post brainstorm ideas to Miro, see [Miro (local only)](#miro-local-only).
@@ -214,6 +215,23 @@ In brainstorm mode, each idea has a checkbox. Tick the ones worth keeping and pr
 
 The stickies are written with your token, so they land in your Miro account. That is why this works only when you run the app yourself: in the hosted beta it is switched off, so visitors' ideas never end up in someone else's Miro. Letting each person connect their own Miro account would need sign-in with Miro (OAuth) and encrypted tokens, which is not built.
 
+### Adjusting the board with Claude (MCP)
+
+After posting, you can let Claude rework the board based on how you rated each idea and what notes you wrote. `src/mcp_miro.py` is a small [MCP](https://modelcontextprotocol.io) server with three tools:
+
+| Tool | What it does |
+|---|---|
+| `board_feedback` | lists the posted stickies with each idea's rating and note (read only) |
+| `update_sticky` | rewrites and/or recolours a sticky |
+| `delete_sticky` | removes a sticky (Claude is told to ask you first) |
+
+`.mcp.json` registers it for Claude Code: open Claude Code in this folder, approve the `mentor-miro` server, and ask, for example, *"Look at my feedback on the Miro board and make it reflect it: grey out what I found not useful, and sharpen the ideas I noted."* Other MCP clients can start it with `./run mcp-miro`.
+
+- It can only change stickies the mentor posted. Everything else on your board is out of reach.
+- Which sticky holds which idea is recorded when you post, so ideas posted before this existed aren't matched.
+- Every change is logged to `logs/sessions.jsonl` with `kind: "miro_edit"`.
+- It runs on your computer with your `MIRO_TOKEN`, like the rest of the Miro add-on.
+
 ## What is in this repository
 
 | Path | What |
@@ -221,6 +239,7 @@ The stickies are written with your token, so they land in your Miro account. Tha
 | `src/agent.py` | the agent loop: calls Claude, runs tools, enforces the rules, undoes failed turns |
 | `src/tools/brainstorm.py` | tool definitions and the link check |
 | `src/tools/miro.py` | posts approved ideas to a Miro board as sticky notes |
+| `src/mcp_miro.py`, `.mcp.json` | MCP server that lets Claude adjust those stickies based on your feedback |
 | `src/models.py` | the exact shapes of questions, recommendations and ideas |
 | `src/knowledge/` | the prompts: the mentor's voice, and summaries of both thinkers' concepts |
 | `src/server.py` | the web server: streaming, origin checks, beta limits, posting to Miro |

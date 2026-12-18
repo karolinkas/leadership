@@ -203,11 +203,11 @@ def create_app(agent: Agent | None = None, ready=config.has_api_key,
             if key not in session.miro_posted and key not in dict(ideas):
                 ideas.append((key, found[0]))
 
-        error = None
+        error, stickies = None, []
         before = len(session.miro_posted)
         try:
             running.add(session.id)
-            await miro.post(ideas, session)
+            await miro.post(ideas, session, stickies)
         except MiroError as e:
             error = str(e)
         finally:
@@ -218,6 +218,7 @@ def create_app(agent: Agent | None = None, ready=config.has_api_key,
             run_log.append_jsonl(agent.log_path, {
                 "session_id": session.id, "timestamp": run_log.now(), "kind": "miro",
                 "stickies_posted": posted, "miro_board_url": url, "error": error,
+                "stickies": stickies,  # which sticky holds which idea: lets ratings and notes reach the board
             })
         except OSError:
             pass
